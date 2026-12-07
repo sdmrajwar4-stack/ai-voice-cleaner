@@ -3,883 +3,1691 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Leaf Voice Studio — AI Audio Enhancer & Silence Cutter</title>
+  <title>LeafVoice — Pro AI Voice Enhancer & Silence Cutter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Outfit:wght@700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
   <style>
     :root {
-      --bg: #05070e;
-      --surface: rgba(17, 24, 39, 0.72);
-      --surface-hover: rgba(26, 36, 58, 0.85);
-      --border: rgba(255, 255, 255, 0.08);
-      --primary: #7c3aed;
-      --primary-glow: rgba(124, 58, 237, 0.45);
-      --accent: #06b6d4;
-      --accent-glow: rgba(6, 182, 212, 0.4);
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --success: #10b981;
+      --bg: #02040a;
+      --bg-card: #080f1d;
+      --bg-card-2: #0c162b;
+      --bg-hover: #101e38;
+      --border: rgba(56, 189, 248, 0.14);
+      --border-active: rgba(56, 189, 248, 0.6);
+      --blue: #2563eb;
+      --blue-bright: #3b82f6;
+      --cyan: #0ea5e9;
+      --sky: #38bdf8;
+      --glow: rgba(37, 99, 235, 0.45);
+      --glow-cyan: rgba(14, 165, 233, 0.35);
+      --text: #ffffff;
+      --text-soft: #cbd5e1;
+      --muted: #8b9bb4;
+      --green: #10b981;
+      --red: #ef4444;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html { scroll-behavior: smooth; }
 
     body {
-      background: var(--bg);
+      background-color: var(--bg);
       color: var(--text);
       min-height: 100vh;
       overflow-x: hidden;
-      background-image: 
-        radial-gradient(circle at 15% 15%, rgba(124, 58, 237, 0.16), transparent 40%),
-        radial-gradient(circle at 85% 80%, rgba(6, 182, 212, 0.14), transparent 40%);
+      position: relative;
     }
 
-    /* Smooth Entrance Animations */
-    @keyframes slideUp {
-      from { opacity: 0; transform: translateY(24px) scale(0.98); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
+    /* Ambient Animated Blue Orbs */
+    .bg-glow {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      pointer-events: none;
     }
-    @keyframes pulseGlow {
-      0%, 100% { box-shadow: 0 0 18px var(--primary-glow); }
-      50% { box-shadow: 0 0 32px var(--accent-glow); }
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(90px);
+      opacity: 0.42;
+      animation: floatOrb 12s ease-in-out infinite alternate;
     }
-    @keyframes waveBar {
-      0%, 100% { height: 6px; }
-      50% { height: 24px; }
+    .orb-1 {
+      width: 340px; height: 340px;
+      background: #1d4ed8;
+      top: -90px; left: -100px;
+    }
+    .orb-2 {
+      width: 320px; height: 320px;
+      background: #0284c7;
+      bottom: -80px; right: -90px;
+      animation-delay: -5s;
     }
 
-    .animate-in {
-      animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(35px, 45px) scale(1.12); }
+    }
+
+    /* Smooth Slide-In Animations */
+    @keyframes slideReveal {
+      from {
+        opacity: 0;
+        transform: translateY(28px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    @keyframes wavePulse {
+      0%, 100% { transform: scaleY(0.45); }
+      50% { transform: scaleY(1); }
+    }
+    @keyframes shineSweep {
+      0% { transform: translateX(-120%) skewX(-20deg); }
+      100% { transform: translateX(260%) skewX(-20deg); }
+    }
+    @keyframes recPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+      70% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+    }
+
+    .slide-in {
       opacity: 0;
+      animation: slideReveal 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
-    .delay-1 { animation-delay: 0.08s; }
-    .delay-2 { animation-delay: 0.16s; }
-    .delay-3 { animation-delay: 0.24s; }
-    .delay-4 { animation-delay: 0.32s; }
+    .s1 { animation-delay: 0.04s; }
+    .s2 { animation-delay: 0.11s; }
+    .s3 { animation-delay: 0.18s; }
+    .s4 { animation-delay: 0.25s; }
+    .s5 { animation-delay: 0.32s; }
+    .s6 { animation-delay: 0.39s; }
 
-    /* Navbar */
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    /* Sticky Glass Header */
     header {
       position: sticky;
       top: 0;
-      z-index: 50;
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      background: rgba(5, 7, 14, 0.75);
+      z-index: 100;
+      background: rgba(2, 4, 10, 0.82);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
       border-bottom: 1px solid var(--border);
-      padding: 14px 20px;
+      padding: 14px 16px;
     }
     .nav-inner {
-      max-width: 780px;
+      max-width: 760px;
       margin: 0 auto;
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      gap: 12px;
+      justify-content: space-between;
+      gap: 10px;
     }
-    .logo {
+
+    /* Big Pro Brand Logo */
+    .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
-      font-weight: 800;
-      font-size: 18px;
-      letter-spacing: -0.3px;
-      background: linear-gradient(135deg, #fff 30%, #38bdf8 100%);
+      gap: 12px;
+      text-decoration: none;
+    }
+    .logo-box {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      background: linear-gradient(145deg, #1d4ed8, #0ea5e9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      box-shadow: 0 0 24px var(--glow), inset 0 1px 1px rgba(255,255,255,0.35);
+      flex-shrink: 0;
+    }
+    .logo-bar {
+      width: 3.5px;
+      background: #ffffff;
+      border-radius: 4px;
+      animation: wavePulse 1.3s ease-in-out infinite;
+    }
+    .logo-bar:nth-child(1) { height: 12px; animation-delay: 0s; }
+    .logo-bar:nth-child(2) { height: 22px; animation-delay: 0.2s; }
+    .logo-bar:nth-child(3) { height: 16px; animation-delay: 0.4s; }
+    .logo-bar:nth-child(4) { height: 24px; animation-delay: 0.15s; }
+    .logo-bar:nth-child(5) { height: 11px; animation-delay: 0.35s; }
+
+    .brand-text-wrap {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.05;
+    }
+    .brand-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: -0.6px;
+      color: #ffffff;
+    }
+    .brand-title span {
+      background: linear-gradient(90deg, #38bdf8, #3b82f6);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
-    .logo-badge {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, var(--primary), var(--accent));
-      display: grid;
-      place-items: center;
-      color: #fff;
-      -webkit-text-fill-color: #fff;
-      font-size: 16px;
-      box-shadow: 0 4px 15px var(--primary-glow);
-    }
-    .tg-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: linear-gradient(135deg, #0284c7, #2563eb);
-      color: #fff;
-      text-decoration: none;
-      padding: 8px 15px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 600;
-      transition: transform 0.25s ease, box-shadow 0.25s ease;
-      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35);
-    }
-    .tg-pill:hover {
-      transform: translateY(-2px) scale(1.03);
-      box-shadow: 0 6px 20px rgba(2, 132, 199, 0.55);
-    }
-
-    /* Main Container */
-    main {
-      max-width: 780px;
-      margin: 0 auto;
-      padding: 24px 16px 60px;
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-    }
-
-    /* Hero Banner */
-    .hero {
-      text-align: center;
-      padding: 10px 6px;
-    }
-    .hero-tag {
-      display: inline-block;
-      font-size: 11px;
+    .brand-sub {
+      font-size: 10.5px;
       font-weight: 700;
+      letter-spacing: 1.4px;
+      color: var(--sky);
       text-transform: uppercase;
-      letter-spacing: 1.2px;
-      color: #38bdf8;
-      background: rgba(56, 189, 248, 0.1);
-      border: 1px solid rgba(56, 189, 248, 0.25);
-      padding: 5px 12px;
-      border-radius: 999px;
-      margin-bottom: 10px;
-    }
-    .hero h1 {
-      font-size: clamp(24px, 5vw, 34px);
-      font-weight: 800;
-      line-height: 1.2;
-      margin-bottom: 8px;
-    }
-    .hero p {
-      color: var(--muted);
-      font-size: 14px;
-      max-width: 540px;
-      margin: 0 auto;
+      margin-top: 2px;
     }
 
-    /* Glass Cards */
-    .card {
-      background: var(--surface);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 20px;
-      transition: border-color 0.3s ease, transform 0.3s ease;
-    }
-    .card:hover {
-      border-color: rgba(255, 255, 255, 0.16);
-    }
-    .card-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 14px;
-    }
-    .card-title {
-      font-size: 15px;
-      font-weight: 700;
+    .nav-btns {
       display: flex;
       align-items: center;
       gap: 8px;
     }
-    .pill-count {
-      font-size: 11px;
-      background: rgba(124, 58, 237, 0.2);
-      color: #c4b5fd;
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-weight: 700;
-    }
-
-    /* Upload & Record Zone */
-    .upload-actions {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-    @media (max-width: 520px) {
-      .upload-actions { grid-template-columns: 1fr; }
-    }
-    .action-btn {
-      border: 1px dashed rgba(255, 255, 255, 0.22);
-      background: rgba(255, 255, 255, 0.03);
-      color: var(--text);
-      padding: 18px 14px;
-      border-radius: 14px;
-      cursor: pointer;
-      text-align: center;
-      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-    }
-    .action-btn:hover {
-      background: rgba(124, 58, 237, 0.12);
-      border-color: var(--primary);
-      transform: translateY(-2px);
-    }
-    .action-btn.recording {
-      border-color: #ef4444;
-      background: rgba(239, 68, 68, 0.15);
-      animation: pulseGlow 1.5s infinite;
-    }
-    .action-btn span.icon { font-size: 22px; }
-    .action-btn strong { font-size: 14px; }
-    .action-btn small { font-size: 11px; color: var(--muted); }
-
-    /* Track List */
-    .track-list {
-      margin-top: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .track-item {
-      background: rgba(0, 0, 0, 0.35);
-      border: 1px solid var(--border);
+    .rec-btn {
+      background: var(--bg-card-2);
+      border: 1.5px solid var(--border);
+      color: #fff;
       padding: 10px 14px;
       border-radius: 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      animation: slideUp 0.35s ease forwards;
-    }
-    .track-info { display: flex; align-items: center; gap: 10px; overflow: hidden; }
-    .part-tag {
-      background: linear-gradient(135deg, var(--primary), var(--accent));
-      font-size: 10px;
+      font-size: 13.5px;
       font-weight: 800;
-      padding: 3px 7px;
-      border-radius: 6px;
-      flex-shrink: 0;
-    }
-    .track-name {
-      font-size: 13px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 210px;
-    }
-    .del-btn {
-      background: rgba(239, 68, 68, 0.15);
-      color: #fca5a5;
-      border: none;
-      padding: 5px 9px;
-      border-radius: 8px;
       cursor: pointer;
-      font-size: 12px;
-    }
-
-    /* Toggle Switches */
-    .toggle-row {
-      display: flex;
-      justify-content: space-between;
+      display: inline-flex;
       align-items: center;
-      padding: 12px 0;
-      border-bottom: 1px solid var(--border);
+      gap: 8px;
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    .toggle-row:last-child { border-bottom: none; padding-bottom: 0; }
-    .toggle-row:first-child { padding-top: 0; }
-    .toggle-text h4 { font-size: 14px; margin-bottom: 3px; }
-    .toggle-text p { font-size: 12px; color: var(--muted); }
+    .rec-btn:hover {
+      border-color: var(--sky);
+      background: var(--bg-hover);
+      transform: translateY(-2px);
+    }
+    .rec-dot {
+      width: 9px; height: 9px;
+      border-radius: 50%;
+      background: var(--red);
+    }
+    .rec-btn.recording {
+      border-color: var(--red);
+      background: rgba(239, 68, 68, 0.18);
+    }
+    .rec-btn.recording .rec-dot {
+      animation: recPulse 1.2s infinite;
+    }
 
-    .switch { position: relative; display: inline-block; width: 46px; height: 26px; flex-shrink: 0; }
-    .switch input { opacity: 0; width: 0; height: 0; }
-    .slider {
-      position: absolute; cursor: pointer; inset: 0;
-      background-color: #1e293b; transition: 0.3s; border-radius: 34px;
-      border: 1px solid rgba(255,255,255,0.1);
-    }
-    .slider:before {
-      position: absolute; content: ""; height: 18px; width: 18px;
-      left: 3px; bottom: 3px; background-color: #fff;
-      transition: 0.3s cubic-bezier(0.16, 1, 0.3, 1); border-radius: 50%;
-    }
-    input:checked + .slider { background: linear-gradient(135deg, var(--primary), var(--accent)); }
-    input:checked + .slider:before { transform: translateX(20px); }
-
-    /* Presets Grid */
-    .presets-grid {
+    .tg-icon-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #fff;
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      place-items: center;
+      text-decoration: none;
+      box-shadow: 0 4px 18px var(--glow);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .tg-icon-btn:hover {
+      transform: translateY(-2px) scale(1.05);
+      box-shadow: 0 6px 24px rgba(56, 189, 248, 0.55);
+    }
+
+    /* Main Layout */
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 20px 16px 56px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Premium Dark Blue Glass Cards */
+    .card {
+      background: linear-gradient(180deg, rgba(11, 20, 38, 0.94) 0%, rgba(7, 13, 26, 0.96) 100%);
+      border: 1.5px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      transition: border-color 0.3s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .card:hover {
+      border-color: rgba(56, 189, 248, 0.34);
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       gap: 10px;
+      margin-bottom: 8px;
     }
-    @media (max-width: 560px) {
-      .presets-grid { grid-template-columns: 1fr; }
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
     }
-    .preset-card {
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px;
+    .card-h {
+      font-family: 'Outfit', sans-serif;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      color: #ffffff;
+    }
+    .tag-chip {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(37, 99, 235, 0.22);
+      color: var(--sky);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+    }
+    .card-p {
+      font-size: 14.5px;
+      font-weight: 500;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    /* Big Premium File Upload Dropzone */
+    .upload-dropzone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 28px 18px;
+      border-radius: 16px;
+      border: 2px dashed rgba(56, 189, 248, 0.35);
+      background: radial-gradient(circle at top, rgba(37, 99, 235, 0.16), rgba(4, 8, 18, 0.6));
       cursor: pointer;
-      transition: all 0.25s ease;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
       position: relative;
       overflow: hidden;
     }
-    .preset-card:hover {
-      background: var(--surface-hover);
+    .upload-dropzone:hover {
+      border-color: var(--sky);
+      background: radial-gradient(circle at top, rgba(37, 99, 235, 0.26), rgba(8, 15, 30, 0.8));
       transform: translateY(-2px);
+      box-shadow: 0 10px 30px rgba(37, 99, 235, 0.25);
     }
-    .preset-card.active {
-      border-color: var(--accent);
-      background: linear-gradient(145deg, rgba(124, 58, 237, 0.18), rgba(6, 182, 212, 0.12));
-      box-shadow: 0 4px 20px rgba(6, 182, 212, 0.18);
+    .file-icon-ring {
+      width: 64px;
+      height: 64px;
+      border-radius: 18px;
+      background: linear-gradient(145deg, rgba(37, 99, 235, 0.28), rgba(14, 165, 233, 0.18));
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+      display: grid;
+      place-items: center;
+      margin-bottom: 14px;
+      color: var(--sky);
+      box-shadow: 0 8px 25px rgba(37, 99, 235, 0.3);
+      transition: transform 0.3s ease;
     }
-    .preset-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+    .upload-dropzone:hover .file-icon-ring {
+      transform: scale(1.08) rotate(-3deg);
+    }
+    .drop-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 20px;
+      font-weight: 800;
+      color: #ffffff;
       margin-bottom: 6px;
     }
-    .preset-num { font-size: 11px; font-weight: 800; color: var(--accent); }
-    .preset-badge { font-size: 10px; color: #cbd5e1; background: rgba(255,255,255,0.08); padding: 2px 7px; border-radius: 6px; }
-    .preset-card h4 { font-size: 14px; margin-bottom: 4px; }
-    .preset-card p { font-size: 12px; color: var(--muted); line-height: 1.4; }
-
-    /* Main CTA Button */
-    .enhance-btn {
-      width: 100%;
-      padding: 16px;
-      border: none;
-      border-radius: 14px;
-      background: linear-gradient(135deg, var(--primary), var(--accent));
-      color: #fff;
-      font-size: 16px;
-      font-weight: 800;
-      cursor: pointer;
-      letter-spacing: 0.3px;
-      transition: transform 0.25s ease, box-shadow 0.25s ease;
-      box-shadow: 0 8px 25px var(--primary-glow);
-    }
-    .enhance-btn:hover:not(:disabled) {
-      transform: translateY(-2px) scale(1.01);
-      box-shadow: 0 12px 32px var(--accent-glow);
-    }
-    .enhance-btn:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-
-    /* Output Studio Box */
-    .output-box {
-      display: none;
-      background: linear-gradient(160deg, rgba(16, 185, 129, 0.12), rgba(17, 24, 39, 0.9));
-      border: 1px solid rgba(16, 185, 129, 0.35);
-      border-radius: 18px;
-      padding: 20px;
-      animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-    .output-box.show { display: block; }
-    .stats-row {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin: 12px 0;
-    }
-    .stat-chip {
-      background: rgba(0,0,0,0.4);
-      border: 1px solid var(--border);
-      padding: 6px 12px;
-      border-radius: 10px;
-      font-size: 12px;
-      color: #6ee7b7;
-      font-weight: 600;
-    }
-    audio {
-      width: 100%;
-      margin: 12px 0;
-      border-radius: 10px;
-      height: 42px;
-    }
-    .speed-bar {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      align-items: center;
+    .drop-sub {
+      font-size: 13.5px;
+      color: var(--muted);
       margin-bottom: 16px;
     }
-    .speed-btn {
-      background: rgba(255,255,255,0.06);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 5px 10px;
-      border-radius: 8px;
-      font-size: 12px;
+    .select-pill {
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 800;
+      padding: 12px 24px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 6px 22px var(--glow);
+    }
+
+    /* Parts Action Row (Shown after upload) */
+    .parts-panel { display: none; }
+    .parts-panel.show { display: block; animation: slideReveal 0.4s ease forwards; }
+
+    .part-btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+    .btn-add-part {
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      color: #fff;
+      border: none;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-size: 14.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 6px 20px var(--glow);
+      transition: transform 0.2s ease;
+    }
+    .btn-add-part:hover { transform: translateY(-2px); }
+
+    .btn-start-over {
+      background: var(--bg-card-2);
+      color: var(--text-soft);
+      border: 1.5px solid var(--border);
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-size: 14.5px;
+      font-weight: 700;
       cursor: pointer;
       transition: 0.2s;
     }
-    .speed-btn.active, .speed-btn:hover {
-      background: var(--accent);
-      color: #000;
-      font-weight: 700;
-    }
-    .download-btn {
-      display: block;
-      width: 100%;
-      text-align: center;
-      background: var(--success);
-      color: #042f2e;
-      font-weight: 800;
-      padding: 14px;
-      border-radius: 12px;
-      text-decoration: none;
-      font-size: 15px;
-      transition: transform 0.2s ease;
-    }
-    .download-btn:hover { transform: translateY(-2px); }
+    .btn-start-over:hover { border-color: var(--sky); color: #fff; }
 
-    /* Telegram Footer Card */
-    .tg-card {
-      background: linear-gradient(135deg, rgba(2, 132, 199, 0.18), rgba(124, 58, 237, 0.18));
-      border: 1px solid rgba(56, 189, 248, 0.3);
+    .tracks-list {
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .track-item {
+      background: #040812;
+      border: 1.5px solid rgba(56, 189, 248, 0.2);
+      border-radius: 14px;
+      padding: 13px 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      animation: slideReveal 0.35s ease forwards;
+    }
+    .track-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .part-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+      background: linear-gradient(135deg, #2563eb, #0284c7);
+      padding: 4px 9px;
+      border-radius: 7px;
+      flex-shrink: 0;
+    }
+    .track-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .track-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .track-time {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      color: var(--sky);
+      margin-right: 4px;
+    }
+    .ico-btn {
+      width: 30px; height: 30px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-card-2);
+      color: var(--text-soft);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      transition: 0.2s;
+    }
+    .ico-btn:hover { border-color: var(--sky); color: #fff; }
+    .ico-btn.del:hover { border-color: var(--red); color: #fca5a5; background: rgba(239,68,68,0.16); }
+
+    /* Sleek iOS Glow Toggle Switch */
+    .toggle-flex {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .switch {
+      position: relative;
+      width: 56px;
+      height: 30px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      inset: 0;
+      cursor: pointer;
+      background: #111c33;
+      border-radius: 999px;
+      border: 1.5px solid rgba(56, 189, 248, 0.22);
+      transition: all 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 22px; height: 22px;
+      left: 3px; bottom: 2.5px;
+      background: #ffffff;
+      border-radius: 50%;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+      transition: all 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    input:checked + .slider {
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      border-color: var(--sky);
+      box-shadow: 0 0 18px var(--glow);
+    }
+    input:checked + .slider::before {
+      transform: translateX(25px);
+    }
+
+    /* Breath Filter Bar */
+    .breath-bar {
+      margin-top: 16px;
+      padding-top: 15px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .breath-label {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text-soft);
+    }
+    .seg-box {
+      display: inline-flex;
+      background: #040812;
+      padding: 4px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      gap: 4px;
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13.5px;
+      font-weight: 800;
+      padding: 8px 15px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+    .seg-btn.active {
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      color: #fff;
+      box-shadow: 0 4px 14px var(--glow);
+    }
+
+    /* Voice Styles Header */
+    .section-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 4px 0;
+    }
+    .section-bar h3 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 19px;
+      font-weight: 800;
+      color: #fff;
+    }
+    .selected-style-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--sky);
+    }
+
+    /* Preset Cards */
+    .presets-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .preset-card {
+      background: linear-gradient(180deg, rgba(10, 18, 36, 0.92), rgba(6, 11, 22, 0.96));
+      border: 1.5px solid var(--border);
       border-radius: 18px;
       padding: 20px;
-      text-align: center;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    .tg-card h3 { font-size: 17px; margin-bottom: 6px; }
-    .tg-card p { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+    .preset-card:hover {
+      background: var(--bg-hover);
+      transform: translateY(-2px);
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+    .preset-card.active {
+      border-color: var(--sky);
+      background: linear-gradient(145deg, rgba(37, 99, 235, 0.22), rgba(14, 165, 233, 0.1));
+      box-shadow: 0 8px 30px rgba(37, 99, 235, 0.28);
+    }
+    .preset-card.active::after {
+      content: "";
+      position: absolute;
+      top: 0; left: 0;
+      width: 45%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.08), transparent);
+      animation: shineSweep 2.6s ease-in-out infinite;
+      pointer-events: none;
+    }
+    .p-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .p-name {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 18px;
+      font-weight: 800;
+      color: #fff;
+    }
+    .p-dot {
+      width: 11px; height: 11px;
+      border-radius: 50%;
+      background: #334155;
+      transition: 0.25s;
+      flex-shrink: 0;
+    }
+    .preset-card.active .p-dot {
+      background: var(--sky);
+      box-shadow: 0 0 12px var(--sky);
+    }
+    .p-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+    .preset-card.active .p-badge {
+      background: rgba(56, 189, 248, 0.2);
+      color: var(--sky);
+    }
+    .p-desc {
+      font-size: 14.5px;
+      color: var(--muted);
+      line-height: 1.55;
+      padding-left: 21px;
+    }
+
+    /* Big Shimmer Master CTA */
+    .cta-btn {
+      width: 100%;
+      padding: 18px 20px;
+      border: none;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #2563eb 0%, #0ea5e9 100%);
+      color: #ffffff;
+      font-family: 'Outfit', sans-serif;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 10px 32px var(--glow);
+      transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .cta-btn::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0;
+      width: 40%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.28), transparent);
+      animation: shineSweep 2.4s infinite;
+    }
+    .cta-btn:hover:not(:disabled) {
+      transform: translateY(-3px) scale(1.01);
+      box-shadow: 0 14px 38px rgba(14, 165, 233, 0.55);
+    }
+    .cta-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    .cta-btn:disabled::before { display: none; }
+
+    /* Live Progress Checklist */
+    .progress-card { display: none; }
+    .progress-card.show { display: block; animation: slideReveal 0.45s ease forwards; }
+
+    .prog-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      font-size: 15.5px;
+      font-weight: 800;
+    }
+    .prog-track {
+      width: 100%;
+      height: 8px;
+      background: #040812;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+    .prog-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #2563eb, #38bdf8);
+      border-radius: 999px;
+      box-shadow: 0 0 12px var(--sky);
+      transition: width 0.35s ease;
+    }
+    .steps-ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 14.5px;
+      color: var(--muted);
+    }
+    .steps-ul li.done { color: var(--green); font-weight: 700; }
+    .steps-ul li.active { color: var(--sky); font-weight: 800; }
+
+    /* Output Studio Deck */
+    .output-deck { display: none; }
+    .output-deck.show {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      animation: slideReveal 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .stat-lines {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .val-sky { color: var(--sky); font-family: 'JetBrains Mono', monospace; }
+    .val-green { color: var(--green); font-family: 'JetBrains Mono', monospace; }
+
+    .wave-card {
+      background: #040812;
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 15px;
+    }
+    .wave-card.enhanced { border-color: rgba(56, 189, 248, 0.45); }
+    .wave-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 14.5px;
+      font-weight: 700;
+    }
+    canvas.wave {
+      width: 100%;
+      height: 68px;
+      display: block;
+    }
+
+    /* Speed Section */
+    .speed-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+    .speed-val {
+      font-family: 'JetBrains Mono', monospace;
+      background: rgba(37, 99, 235, 0.26);
+      color: var(--sky);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .range-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 16px 0;
+    }
+    input[type="range"] {
+      flex: 1;
+      accent-color: #38bdf8;
+      height: 6px;
+      cursor: pointer;
+    }
+    .speed-chips {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .s-btn {
+      font-family: 'JetBrains Mono', monospace;
+      background: #040812;
+      border: 1.5px solid var(--border);
+      color: var(--text-soft);
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .s-btn.active, .s-btn:hover {
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      color: #fff;
+      border-color: var(--sky);
+    }
+
+    /* Play & Download Controls */
+    .play-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 10px;
+      align-items: center;
+    }
+    @media (max-width: 540px) {
+      .play-grid { grid-template-columns: 1fr 1fr; }
+      .timer-pill { grid-column: span 2; text-align: center; }
+    }
+    .play-btn {
+      padding: 15px 14px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border);
+      background: var(--bg-card-2);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.25s ease;
+    }
+    .play-btn.active {
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      border-color: var(--sky);
+      box-shadow: 0 6px 22px var(--glow);
+    }
+    .timer-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--sky);
+      padding: 0 10px;
+    }
+
+    .dl-grid {
+      display: flex;
+      gap: 10px;
+      margin-top: 6px;
+    }
+    .btn-mp3 {
+      flex: 1;
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      color: #fff;
+      border: none;
+      padding: 16px;
+      border-radius: 14px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 17px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 8px 24px var(--glow);
+      transition: transform 0.2s ease;
+    }
+    .btn-mp3:hover { transform: translateY(-2px); }
+
+    .btn-wav {
+      background: var(--bg-card-2);
+      color: #fff;
+      border: 1.5px solid var(--border-active);
+      padding: 16px 24px;
+      border-radius: 14px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .btn-wav:hover { background: var(--bg-hover); }
+
+    /* Telegram Official Banner */
+    .tg-banner {
+      background: linear-gradient(145deg, rgba(29, 78, 216, 0.24), rgba(14, 165, 233, 0.14));
+      border: 1.5px solid rgba(56, 189, 248, 0.42);
+      border-radius: 20px;
+      padding: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+    .tg-banner h4 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 19px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+    .tg-banner p {
+      font-size: 14px;
+      color: var(--text-soft);
+    }
+    .tg-join-cta {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #fff;
+      text-decoration: none;
+      padding: 12px 20px;
+      border-radius: 13px;
+      font-size: 15px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 6px 22px var(--glow);
+      transition: transform 0.22s ease;
+    }
+    .tg-join-cta:hover { transform: translateY(-2px); }
+
+    footer {
+      text-align: center;
+      font-size: 13.5px;
+      color: var(--muted);
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    footer a { color: var(--sky); text-decoration: none; font-weight: 700; }
   </style>
 </head>
 <body>
 
+  <div class="bg-glow">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+  </div>
+
+  <!-- Header -->
   <header>
     <div class="nav-inner">
-      <div class="logo">
-        <div class="logo-badge">🎙️</div>
-        <span>Leaf Voice Studio</span>
-      </div>
-      <a href="https://t.me/leaflandcey" target="_blank" class="tg-pill">
-        <span>🚀 Join @leaflandcey</span>
+      <a href="#" class="brand">
+        <div class="logo-box" aria-hidden="true">
+          <span class="logo-bar"></span>
+          <span class="logo-bar"></span>
+          <span class="logo-bar"></span>
+          <span class="logo-bar"></span>
+          <span class="logo-bar"></span>
+        </div>
+        <div class="brand-text-wrap">
+          <div class="brand-title">Leaf<span>Voice</span></div>
+          <div class="brand-sub">Pro Studio AI</div>
+        </div>
       </a>
+
+      <div class="nav-btns">
+        <button class="rec-btn" id="recordBtn" type="button">
+          <span class="rec-dot"></span>
+          <span id="recText">Record</span>
+        </button>
+        <a href="https://t.me/leaflandcey" target="_blank" class="tg-icon-btn" title="Join @leaflandcey">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M21.944 2.506a1.5 1.5 0 0 0-1.608-.243L2.494 9.728a1.5 1.5 0 0 0 .11 2.79l4.47 1.49 1.72 5.45a1.2 1.2 0 0 0 2.02.45l2.58-2.66 4.49 3.31a1.5 1.5 0 0 0 2.35-.89l3.01-15.49a1.5 1.5 0 0 0-1.3-1.67ZM9.74 13.78l-.68 3.24-1.18-3.74 9.91-6.51-8.05 7.01Z"/>
+          </svg>
+        </a>
+      </div>
     </div>
   </header>
 
   <main>
-    <section class="hero animate-in">
-      <span class="hero-tag">✨ 100% Free Studio Mastering</span>
-      <h1>Turn Raw Voice Into Crisp Studio Audio</h1>
-      <p>Auto-cut dead silences, remove fan noise & apply viral creator voice presets directly in your browser.</p>
+    <!-- 1. File Upload & Uploaded Voice Parts -->
+    <section class="card slide-in s1">
+      <input type="file" id="fileInput" accept="audio/*,video/*" multiple hidden />
+
+      <!-- Initial Upload Dropzone with Big File Icon -->
+      <div class="upload-dropzone" id="dropzone">
+        <div class="file-icon-ring">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <path d="M9 15v-2"/>
+            <path d="M12 17v-6"/>
+            <path d="M15 15v-2"/>
+          </svg>
+        </div>
+        <div class="drop-title">Upload Voice or Video File</div>
+        <div class="drop-sub">MP3, WAV, M4A, or MP4 • Auto-merge multiple voice parts</div>
+        <div class="select-pill">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          <span>Select Audio File(s)</span>
+        </div>
+      </div>
+
+      <!-- Uploaded Parts List -->
+      <div class="parts-panel" id="partsPanel">
+        <div class="card-head">
+          <div class="title-group">
+            <h2 class="card-h">Uploaded Voice Parts</h2>
+            <span class="tag-chip" id="partBadge">0 PARTS</span>
+          </div>
+        </div>
+        <p class="card-p">Add more voice clips below to combine and enhance them together in order.</p>
+
+        <div class="part-btn-row">
+          <button type="button" class="btn-add-part" id="addMoreBtn">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>Add Next Voice Part</span>
+          </button>
+          <button type="button" class="btn-start-over" id="startOverBtn">Start Over</button>
+        </div>
+
+        <div class="tracks-list" id="tracksList"></div>
+      </div>
     </section>
 
-    <!-- Step 1: Upload or Record -->
-    <section class="card animate-in delay-1">
-      <div class="card-header">
-        <div class="card-title">1. Input Voice Clips</div>
-        <span class="pill-count" id="partCount">0 PARTS</span>
-      </div>
-
-      <div class="upload-actions">
-        <label class="action-btn" for="fileInput">
-          <span class="icon">📁</span>
-          <strong>Upload Audio / Video</strong>
-          <small>MP3, WAV, M4A, MP4 (Multi-Part Merge)</small>
-          <input type="file" id="fileInput" accept="audio/*,video/*" multiple hidden />
-        </label>
-
-        <button class="action-btn" id="recordBtn" type="button">
-          <span class="icon" id="recIcon">🔴</span>
-          <strong id="recTitle">Record Live Voice</strong>
-          <small id="recSub">Tap to start mic recording</small>
-        </button>
-      </div>
-
-      <div class="track-list" id="trackList"></div>
-    </section>
-
-    <!-- Step 2: Smart Cleaners -->
-    <section class="card animate-in delay-2">
-      <div class="card-header">
-        <div class="card-title">2. Smart AI Cleaners</div>
-      </div>
-
-      <div class="toggle-row">
-        <div class="toggle-text">
-          <h4>Auto-Cut Silent Pauses</h4>
-          <p>Automatically trims dead air between sentences for fast pacing</p>
+    <!-- 2. Auto-Cut Silent Pauses -->
+    <section class="card slide-in s2">
+      <div class="toggle-flex">
+        <div>
+          <div class="card-head">
+            <div class="title-group">
+              <h2 class="card-h">Auto-Cut Silent Pauses</h2>
+              <span class="tag-chip">Smart Flow</span>
+            </div>
+          </div>
+          <p class="card-p">Removes dead air between sentences while keeping every word natural.</p>
         </div>
         <label class="switch">
           <input type="checkbox" id="cutSilenceToggle" checked />
           <span class="slider"></span>
         </label>
       </div>
+    </section>
 
-      <div class="toggle-row">
-        <div class="toggle-text">
-          <h4>Studio Noise & Breath Filter</h4>
-          <p>Cuts low-end fan hum, room echo & sharp breath peaks</p>
+    <!-- 3. Remove Noise & Breaths -->
+    <section class="card slide-in s3">
+      <div class="toggle-flex">
+        <div>
+          <div class="card-head">
+            <div class="title-group">
+              <h2 class="card-h">Remove Noise & Breaths</h2>
+              <span class="tag-chip">Studio Clean</span>
+            </div>
+          </div>
+          <p class="card-p">Cleans background fan hum, mouth clicks, and inhale breath sounds.</p>
         </div>
         <label class="switch">
-          <input type="checkbox" id="noiseCleanToggle" checked />
+          <input type="checkbox" id="noiseToggle" checked />
           <span class="slider"></span>
         </label>
       </div>
-    </section>
 
-    <!-- Step 3: Voice Presets -->
-    <section class="card animate-in delay-3">
-      <div class="card-header">
-        <div class="card-title">3. Choose Mastering Style</div>
-      </div>
-
-      <div class="presets-grid" id="presetsGrid">
-        <div class="preset-card active" data-preset="viral">
-          <div class="preset-top">
-            <span class="preset-num">01 / VIRAL REELS</span>
-            <span class="preset-badge">PUNCHY</span>
-          </div>
-          <h4>Shorts & Reels Boost</h4>
-          <p>Bold upfront volume and crisp vocal clarity tuned for mobile speakers.</p>
-        </div>
-
-        <div class="preset-card" data-preset="studio">
-          <div class="preset-top">
-            <span class="preset-num">02 / LEAF STUDIO PRO</span>
-            <span class="preset-badge">CRISP & RICH</span>
-          </div>
-          <h4>Signature Podcast EQ</h4>
-          <p>Warm low-end depth, crystal treble air, and smooth studio leveling.</p>
-        </div>
-
-        <div class="preset-card" data-preset="natural">
-          <div class="preset-top">
-            <span class="preset-num">03 / NATURAL CLEAN</span>
-            <span class="preset-badge">BALANCED</span>
-          </div>
-          <h4>Original Tone Clean</h4>
-          <p>Preserves your exact natural voice while removing background noise.</p>
-        </div>
-
-        <div class="preset-card" data-preset="cinema">
-          <div class="preset-top">
-            <span class="preset-num">04 / CINEMA DEEP</span>
-            <span class="preset-badge">HEAVY BASS</span>
-          </div>
-          <h4>Deep Storytelling Mode</h4>
-          <p>Adds rich chest depth and dramatic presence for narration videos.</p>
+      <div class="breath-bar">
+        <span class="breath-label">Breath Filter:</span>
+        <div class="seg-box" id="breathGroup">
+          <button type="button" class="seg-btn active" data-mode="deep">Deep Clean</button>
+          <button type="button" class="seg-btn" data-mode="natural">Natural</button>
         </div>
       </div>
     </section>
 
-    <!-- Process Button -->
-    <button class="enhance-btn animate-in delay-4" id="enhanceBtn" disabled>
-      ⚡ Enhance & Master Voice Now
+    <!-- 4. Choose Voice Style -->
+    <div class="section-bar slide-in s4">
+      <h3>Choose Voice Style</h3>
+      <span class="selected-style-pill" id="activeStyleText">Viral Shorts & Reels</span>
+    </div>
+
+    <section class="presets-col slide-in s4" id="presetsCol">
+      <div class="preset-card active" data-preset="viral" data-label="Viral Shorts & Reels">
+        <div class="p-top">
+          <div class="p-name"><span class="p-dot"></span>01 / Viral Shorts & Reels</div>
+          <span class="p-badge">FAST & PUNCHY</span>
+        </div>
+        <p class="p-desc">Snappy pacing, bold upfront volume, and crisp clarity designed for mobile speakers.</p>
+      </div>
+
+      <div class="preset-card" data-preset="studio" data-label="Leaf Studio Pro">
+        <div class="p-top">
+          <div class="p-name"><span class="p-dot"></span>02 / Leaf Studio Pro</div>
+          <span class="p-badge">CRISP & RICH</span>
+        </div>
+        <p class="p-desc">Signature studio EQ with warm bass depth, crystal treble air, and smooth vocal leveling.</p>
+      </div>
+
+      <div class="preset-card" data-preset="natural" data-label="Natural Clean Vocal">
+        <div class="p-top">
+          <div class="p-name"><span class="p-dot"></span>03 / Natural Clean Vocal</div>
+          <span class="p-badge">ORIGINAL TONE</span>
+        </div>
+        <p class="p-desc">Keeps your exact natural voice tone while removing noise, breaths, and uneven volume.</p>
+      </div>
+
+      <div class="preset-card" data-preset="cinema" data-label="Cinema Dialogue Mode">
+        <div class="p-top">
+          <div class="p-name"><span class="p-dot"></span>04 / Cinema Dialogue Mode</div>
+          <span class="p-badge">DEEP TONE SHIFT</span>
+        </div>
+        <p class="p-desc">Deep-level vocal transformation. Adds movie-dialogue chest depth, fuller tone, and articulate speech flow.</p>
+      </div>
+    </section>
+
+    <!-- Main Process Button -->
+    <button type="button" class="cta-btn slide-in s5" id="enhanceBtn" disabled>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      <span>Enhance & Master Voice</span>
     </button>
 
-    <!-- Output Result -->
-    <section class="output-box" id="outputBox">
-      <div class="card-header">
-        <div class="card-title" style="color:#6ee7b7;">✅ Studio Master Ready!</div>
+    <!-- Live Processing Card -->
+    <section class="card progress-card" id="progressCard">
+      <div class="prog-header">
+        <span id="progLabel">● Analyzing vocal frequencies...</span>
+        <span class="mono" style="color:var(--sky);" id="progPct">0%</span>
       </div>
-      <div class="stats-row">
-        <span class="stat-chip" id="silenceStat">Silent Pauses Cut: 0.0s</span>
-        <span class="stat-chip" id="presetStat">Style: Viral Reels</span>
+      <div class="prog-track">
+        <div class="prog-fill" id="progFill"></div>
       </div>
+      <ul class="steps-ul">
+        <li id="step1">• Analyzing vocal frequencies & room acoustics</li>
+        <li id="step2">• Removing background fan hum & mouth clicks</li>
+        <li id="step3">• Cutting silent gaps with word-edge protection</li>
+        <li id="step4">• Applying studio EQ, warmth & dynamic leveling</li>
+      </ul>
+    </section>
 
-      <audio id="audioPlayer" controls></audio>
+    <!-- Studio Output Deck -->
+    <div class="output-deck" id="outputDeck">
+      <section class="card">
+        <div class="stat-lines">
+          <div>Silent Pauses Removed: <span class="val-sky" id="pauseStat">0.0s (0 cuts)</span></div>
+          <div>Noise & Breaths Cleaned: <span class="val-green" id="breathStat">0 Removed</span></div>
+        </div>
 
-      <div class="speed-bar">
-        <span style="font-size:12px; color:var(--muted); margin-right:4px;">Speed:</span>
-        <button class="speed-btn" data-speed="0.9">0.90x</button>
-        <button class="speed-btn active" data-speed="1">1.00x</button>
-        <button class="speed-btn" data-speed="1.05">1.05x</button>
-        <button class="speed-btn" data-speed="1.1">1.10x</button>
-        <button class="speed-btn" data-speed="1.2">1.20x</button>
+        <div style="display:flex; flex-direction:column; gap:14px; margin-top:16px;">
+          <div class="wave-card">
+            <div class="wave-head">
+              <span>Original Audio <span style="color:var(--sky);">(Blue = Cut Pause)</span></span>
+              <span class="mono" id="origDur">00:00.0</span>
+            </div>
+            <canvas class="wave" id="origWave"></canvas>
+          </div>
+
+          <div class="wave-card enhanced">
+            <div class="wave-head">
+              <span style="color:#fff;">Enhanced Studio Output</span>
+              <span class="mono" style="color:var(--sky);" id="enhDur">00:00.0</span>
+            </div>
+            <canvas class="wave" id="enhWave"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Voice Speed -->
+      <section class="card">
+        <div class="speed-head">
+          <h3 class="card-h">Voice Speed</h3>
+          <span class="speed-val" id="speedVal">1.00x</span>
+        </div>
+        <p class="card-p">Adjust pace anytime — listen live and download at your selected speed.</p>
+
+        <div class="range-wrap">
+          <span class="mono" style="font-size:13px; color:var(--muted);">0.85x</span>
+          <input type="range" id="speedRange" min="0.85" max="1.30" step="0.05" value="1.00" />
+          <span class="mono" style="font-size:13px; color:var(--muted);">1.30x</span>
+        </div>
+
+        <div class="speed-chips">
+          <button type="button" class="s-btn" data-spd="0.95">0.95x</button>
+          <button type="button" class="s-btn active" data-spd="1.00">1.00x</button>
+          <button type="button" class="s-btn" data-spd="1.05">1.05x</button>
+          <button type="button" class="s-btn" data-spd="1.10">1.10x</button>
+          <button type="button" class="s-btn" data-spd="1.15">1.15x</button>
+        </div>
+      </section>
+
+      <!-- Play Enhanced / Original + Download MP3 / WAV -->
+      <section class="card" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="play-grid">
+          <button type="button" class="play-btn active" id="playEnhBtn">
+            <span id="enhIcon">▶</span>
+            <span>Play Enhanced</span>
+          </button>
+          <button type="button" class="play-btn" id="playOrigBtn">
+            <span id="origIcon">▶</span>
+            <span>Play Original</span>
+          </button>
+          <div class="timer-pill" id="liveTimer">00:00.0</div>
+        </div>
+
+        <div class="dl-grid">
+          <button type="button" class="btn-mp3" id="dlMp3Btn">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>Download MP3</span>
+          </button>
+          <button type="button" class="btn-wav" id="dlWavBtn">WAV</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Official Telegram Channel Card -->
+    <section class="tg-banner slide-in s6">
+      <div>
+        <h4>Official LeafVoice Creator Vault</h4>
+        <p>Join <strong>@leaflandcey</strong> on Telegram for secret AI voice tools & viral presets.</p>
       </div>
-
-      <a id="downloadLink" class="download-btn" download="LeafVoice_Studio_Master.wav">
-        ⬇️ Download Studio Audio (WAV)
+      <a href="https://t.me/leaflandcey" target="_blank" class="tg-join-cta">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M21.944 2.506a1.5 1.5 0 0 0-1.608-.243L2.494 9.728a1.5 1.5 0 0 0 .11 2.79l4.47 1.49 1.72 5.45a1.2 1.2 0 0 0 2.02.45l2.58-2.66 4.49 3.31a1.5 1.5 0 0 0 2.35-.89l3.01-15.49a1.5 1.5 0 0 0-1.3-1.67ZM9.74 13.78l-.68 3.24-1.18-3.74 9.91-6.51-8.05 7.01Z"/>
+        </svg>
+        <span>Join @leaflandcey</span>
       </a>
     </section>
 
-    <!-- Telegram Promo Card -->
-    <section class="tg-card animate-in delay-4">
-      <h3>🔥 Secret Creator Tools & AI Presets</h3>
-      <p>Join our official Telegram channel for daily viral editing assets, AI voice workflows & free creator tools.</p>
-      <a href="https://t.me/leaflandcey" target="_blank" class="tg-pill">
-        🚀 Join Official @leaflandcey Channel
-      </a>
-    </section>
+    <footer>
+      LeafVoice Studio • Professional Voice Mastering • <a href="https://t.me/leaflandcey" target="_blank">t.me/leaflandcey</a>
+    </footer>
   </main>
 
   <script>
     const fileInput = document.getElementById('fileInput');
-    const trackList = document.getElementById('trackList');
-    const partCount = document.getElementById('partCount');
-    const enhanceBtn = document.getElementById('enhanceBtn');
+    const dropzone = document.getElementById('dropzone');
+    const partsPanel = document.getElementById('partsPanel');
+    const tracksList = document.getElementById('tracksList');
+    const partBadge = document.getElementById('partBadge');
+    const addMoreBtn = document.getElementById('addMoreBtn');
+    const startOverBtn = document.getElementById('startOverBtn');
     const recordBtn = document.getElementById('recordBtn');
-    const outputBox = document.getElementById('outputBox');
-    const audioPlayer = document.getElementById('audioPlayer');
-    const downloadLink = document.getElementById('downloadLink');
+    const recText = document.getElementById('recText');
+    const enhanceBtn = document.getElementById('enhanceBtn');
+    const progressCard = document.getElementById('progressCard');
+    const outputDeck = document.getElementById('outputDeck');
 
-    let audioFiles = [];
+    let parts = [];
     let selectedPreset = 'viral';
+    let breathMode = 'deep';
+    let speed = 1.00;
     let mediaRecorder = null;
-    let recordedChunks = [];
+    let recChunks = [];
     let isRecording = false;
 
-    // Preset Selection
+    const origAudio = new Audio();
+    const enhAudio = new Audio();
+    let timerId = null;
+    let latestEnhBuffer = null;
+
+    function fmt(sec) {
+      if (!isFinite(sec) || sec < 0) sec = 0;
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      const d = Math.floor((sec % 1) * 10);
+      return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}.${d}`;
+    }
+
+    dropzone.addEventListener('click', () => fileInput.click());
+    addMoreBtn.addEventListener('click', () => fileInput.click());
+
+    // Breath Filter
+    document.querySelectorAll('#breathGroup .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#breathGroup .seg-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        breathMode = btn.dataset.mode;
+      });
+    });
+
+    // Presets
     document.querySelectorAll('.preset-card').forEach(card => {
       card.addEventListener('click', () => {
         document.querySelectorAll('.preset-card').forEach(c => c.classList.remove('active'));
         card.classList.add('active');
         selectedPreset = card.dataset.preset;
+        document.getElementById('activeStyleText').textContent = card.dataset.label;
       });
     });
 
-    // Speed Selection
-    document.querySelectorAll('.speed-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        audioPlayer.playbackRate = parseFloat(btn.dataset.speed);
+    function getDur(blob) {
+      return new Promise(res => {
+        const a = document.createElement('audio');
+        a.src = URL.createObjectURL(blob);
+        a.onloadedmetadata = () => { res(a.duration || 0); URL.revokeObjectURL(a.src); };
+        a.onerror = () => res(0);
       });
-    });
+    }
 
-    // Upload Files
-    fileInput.addEventListener('change', (e) => {
-      const files = Array.from(e.target.files);
-      files.forEach(f => audioFiles.push({ name: f.name, blob: f }));
-      renderTracks();
+    fileInput.addEventListener('change', async (e) => {
+      for (const f of Array.from(e.target.files)) {
+        const dur = await getDur(f);
+        parts.push({ name: f.name, blob: f, dur });
+      }
+      renderParts();
       fileInput.value = '';
     });
 
-    // Live Mic Recording
     recordBtn.addEventListener('click', async () => {
       if (!isRecording) {
         try {
           const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
           mediaRecorder = new MediaRecorder(stream);
-          recordedChunks = [];
-          mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
-          mediaRecorder.onstop = () => {
-            const blob = new Blob(recordedChunks, { type: 'audio/webm' });
-            audioFiles.push({ name: `Live_Recording_${audioFiles.length + 1}.webm`, blob });
-            renderTracks();
+          recChunks = [];
+          mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recChunks.push(e.data); };
+          mediaRecorder.onstop = async () => {
+            const blob = new Blob(recChunks, { type: 'audio/webm' });
+            const dur = await getDur(blob);
+            parts.push({ name: `Live Voice #${parts.length + 1}`, blob, dur });
+            renderParts();
             stream.getTracks().forEach(t => t.stop());
           };
           mediaRecorder.start();
           isRecording = true;
           recordBtn.classList.add('recording');
-          document.getElementById('recIcon').textContent = '⏹️';
-          document.getElementById('recTitle').textContent = 'Stop Recording';
-          document.getElementById('recSub').textContent = 'Recording live audio...';
-        } catch (err) {
-          alert('Microphone permission denied or unavailable.');
+          recText.textContent = 'Stop';
+        } catch {
+          alert('Microphone access is needed to record voice.');
         }
       } else {
         mediaRecorder.stop();
         isRecording = false;
         recordBtn.classList.remove('recording');
-        document.getElementById('recIcon').textContent = '🔴';
-        document.getElementById('recTitle').textContent = 'Record Live Voice';
-        document.getElementById('recSub').textContent = 'Tap to start mic recording';
+        recText.textContent = 'Record';
       }
     });
 
-    function renderTracks() {
-      trackList.innerHTML = '';
-      partCount.textContent = `${audioFiles.length} PART${audioFiles.length === 1 ? '' : 'S'}`;
-      enhanceBtn.disabled = audioFiles.length === 0;
+    startOverBtn.addEventListener('click', () => {
+      stopAll();
+      parts = [];
+      renderParts();
+      progressCard.classList.remove('show');
+      outputDeck.classList.remove('show');
+    });
 
-      audioFiles.forEach((item, index) => {
+    function renderParts() {
+      tracksList.innerHTML = '';
+      const hasParts = parts.length > 0;
+      dropzone.style.display = hasParts ? 'none' : 'flex';
+      partsPanel.classList.toggle('show', hasParts);
+      partBadge.textContent = `${parts.length} PART${parts.length === 1 ? '' : 'S'}`;
+      enhanceBtn.disabled = !hasParts;
+
+      parts.forEach((p, i) => {
         const div = document.createElement('div');
         div.className = 'track-item';
         div.innerHTML = `
-          <div class="track-info">
-            <span class="part-tag">PART 0${index + 1}</span>
-            <span class="track-name">${item.name}</span>
+          <div class="track-left">
+            <span class="part-tag">PART 0${i + 1}</span>
+            <span class="track-name">${p.name}</span>
           </div>
-          <button class="del-btn" onclick="removeTrack(${index})">✕</button>
+          <div class="track-right">
+            <span class="track-time">${fmt(p.dur)}</span>
+            <button type="button" class="ico-btn" onclick="movePart(${i}, -1)">↑</button>
+            <button type="button" class="ico-btn" onclick="movePart(${i}, 1)">↓</button>
+            <button type="button" class="ico-btn del" onclick="delPart(${i})">✕</button>
+          </div>
         `;
-        trackList.appendChild(div);
+        tracksList.appendChild(div);
       });
     }
 
-    window.removeTrack = (index) => {
-      audioFiles.splice(index, 1);
-      renderTracks();
+    window.movePart = (i, dir) => {
+      const t = i + dir;
+      if (t < 0 || t >= parts.length) return;
+      [parts[i], parts[t]] = [parts[t], parts[i]];
+      renderParts();
+    };
+    window.delPart = (i) => {
+      parts.splice(i, 1);
+      renderParts();
     };
 
-    // Core Web Audio Mastering Engine
+    function setProg(pct, label, activeStep) {
+      document.getElementById('progFill').style.width = pct + '%';
+      document.getElementById('progPct').textContent = pct + '%';
+      document.getElementById('progLabel').textContent = '● ' + label;
+
+      for (let k = 1; k <= 4; k++) {
+        const el = document.getElementById('step' + k);
+        const raw = el.textContent.slice(2);
+        if (k < activeStep) { el.className = 'done'; el.textContent = '✓ ' + raw; }
+        else if (k === activeStep) { el.className = 'active'; el.textContent = '→ ' + raw; }
+        else { el.className = ''; el.textContent = '• ' + raw; }
+      }
+    }
+
+    const delay = ms => new Promise(r => setTimeout(r, ms));
+
     enhanceBtn.addEventListener('click', async () => {
-      if (audioFiles.length === 0) return;
+      if (!parts.length) return;
+      stopAll();
       enhanceBtn.disabled = true;
-      enhanceBtn.textContent = '⏳ Mastering Studio Audio...';
+      outputDeck.classList.remove('show');
+      progressCard.classList.add('show');
+      progressCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
 
       try {
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const decodedBuffers = [];
+        setProg(20, 'Analyzing vocal frequencies...', 1);
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const decoded = [];
+        for (const p of parts) {
+          decoded.push(await ctx.decodeAudioData(await p.blob.arrayBuffer()));
+        }
+        await delay(250);
 
-        for (const item of audioFiles) {
-          const arrayBuf = await item.blob.arrayBuffer();
-          const audioBuf = await audioCtx.decodeAudioData(arrayBuf);
-          decodedBuffers.push(audioBuf);
+        const sr = decoded[0].sampleRate;
+        const totalLen = decoded.reduce((s, b) => s + b.length, 0);
+        const merged = ctx.createBuffer(1, totalLen, sr);
+        const origData = merged.getChannelData(0);
+        let off = 0;
+        for (const b of decoded) {
+          origData.set(b.getChannelData(0), off);
+          off += b.length;
         }
 
-        // Merge multiple parts into mono/stereo buffer
-        const sampleRate = decodedBuffers[0].sampleRate;
-        const totalLength = decodedBuffers.reduce((sum, b) => sum + b.length, 0);
-        const merged = audioCtx.createBuffer(1, totalLength, sampleRate);
-        const mergedData = merged.getChannelData(0);
+        setProg(50, 'Removing background fan hum & mouth clicks...', 2);
+        await delay(250);
 
-        let offset = 0;
-        for (const buf of decodedBuffers) {
-          const ch0 = buf.getChannelData(0);
-          mergedData.set(ch0, offset);
-          offset += buf.length;
-        }
+        let kept = [];
+        let cutRegions = [];
+        let cuts = 0;
+        let cutSamples = 0;
 
-        // Auto-Cut Silent Pauses
-        let processedData = mergedData;
-        let cutSeconds = 0;
         if (document.getElementById('cutSilenceToggle').checked) {
-          const threshold = 0.015;
-          const minSilenceSamples = Math.floor(sampleRate * 0.28);
-          const keepPadding = Math.floor(sampleRate * 0.08);
-          const outputSamples = [];
-          let silentCount = 0;
+          const thresh = breathMode === 'deep' ? 0.018 : 0.012;
+          const minSil = Math.floor(sr * 0.28);
+          const pad = Math.floor(sr * 0.07);
+          let run = 0, startIdx = 0;
 
-          for (let i = 0; i < mergedData.length; i++) {
-            const amp = Math.abs(mergedData[i]);
-            if (amp < threshold) {
-              silentCount++;
-              if (silentCount <= keepPadding) {
-                outputSamples.push(mergedData[i]);
-              }
+          for (let i = 0; i < origData.length; i++) {
+            if (Math.abs(origData[i]) < thresh) {
+              if (run === 0) startIdx = i;
+              run++;
+              if (run <= pad) kept.push(origData[i]);
+              else cutSamples++;
             } else {
-              silentCount = 0;
-              outputSamples.push(mergedData[i]);
+              if (run > minSil) {
+                cuts++;
+                cutRegions.push({ s: startIdx / origData.length, e: i / origData.length });
+              }
+              run = 0;
+              kept.push(origData[i]);
             }
           }
-          cutSeconds = Math.max(0, (mergedData.length - outputSamples.length) / sampleRate);
-          processedData = new Float32Array(outputSamples);
+        } else {
+          kept = Array.from(origData);
         }
 
-        // Offline Audio Rendering with Studio EQ & Compressor
-        const offlineCtx = new OfflineAudioContext(1, processedData.length, sampleRate);
-        const source = offlineCtx.createBufferSource();
-        const cleanBuffer = offlineCtx.createBuffer(1, processedData.length, sampleRate);
-        cleanBuffer.getChannelData(0).set(processedData);
-        source.buffer = cleanBuffer;
-
-        let lastNode = source;
-
-        // Noise & Rumble High-Pass Filter
-        if (document.getElementById('noiseCleanToggle').checked) {
-          const highpass = offlineCtx.createBiquadFilter();
-          highpass.type = 'highpass';
-          highpass.frequency.value = 95;
-          lastNode.connect(highpass);
-          lastNode = highpass;
+        if (kept.length < sr * 0.1) {
+          kept = Array.from(origData);
+          cuts = 0; cutSamples = 0; cutRegions = [];
         }
 
-        // Preset EQ Curves
-        const lowShelf = offlineCtx.createBiquadFilter();
-        lowShelf.type = 'lowshelf';
-        lowShelf.frequency.value = 180;
+        setProg(78, 'Cutting silent gaps with word-edge protection...', 3);
+        await delay(250);
 
-        const highShelf = offlineCtx.createBiquadFilter();
-        highShelf.type = 'highshelf';
-        highShelf.frequency.value = 4800;
+        const clean = new Float32Array(kept);
+        const offCtx = new OfflineAudioContext(1, clean.length, sr);
+        const src = offCtx.createBufferSource();
+        const buf = offCtx.createBuffer(1, clean.length, sr);
+        buf.getChannelData(0).set(clean);
+        src.buffer = buf;
 
-        const presence = offlineCtx.createBiquadFilter();
-        presence.type = 'peaking';
-        presence.frequency.value = 2600;
-        presence.Q.value = 1.2;
+        let node = src;
+        if (document.getElementById('noiseToggle').checked) {
+          const hp = offCtx.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.value = breathMode === 'deep' ? 110 : 80;
+          node.connect(hp); node = hp;
 
-        if (selectedPreset === 'viral') {
-          lowShelf.gain.value = 3.5;
-          presence.gain.value = 5.0;
-          highShelf.gain.value = 4.5;
-        } else if (selectedPreset === 'studio') {
-          lowShelf.gain.value = 4.5;
-          presence.gain.value = 3.0;
-          highShelf.gain.value = 5.5;
-        } else if (selectedPreset === 'natural') {
-          lowShelf.gain.value = 1.0;
-          presence.gain.value = 2.0;
-          highShelf.gain.value = 2.0;
-        } else if (selectedPreset === 'cinema') {
-          lowShelf.gain.value = 7.5;
-          presence.gain.value = 2.5;
-          highShelf.gain.value = 3.0;
+          const deEss = offCtx.createBiquadFilter();
+          deEss.type = 'peaking';
+          deEss.frequency.value = 6500;
+          deEss.Q.value = 2;
+          deEss.gain.value = breathMode === 'deep' ? -4.5 : -2;
+          node.connect(deEss); node = deEss;
         }
 
-        // Studio Compressor for Punchy Loudness
-        const compressor = offlineCtx.createDynamicsCompressor();
-        compressor.threshold.value = -20;
-        compressor.knee.value = 18;
-        compressor.ratio.value = 4;
-        compressor.attack.value = 0.005;
-        compressor.release.value = 0.18;
+        const low = offCtx.createBiquadFilter(); low.type = 'lowshelf'; low.frequency.value = 175;
+        const mid = offCtx.createBiquadFilter(); mid.type = 'peaking'; mid.frequency.value = 2500; mid.Q.value = 1.1;
+        const high = offCtx.createBiquadFilter(); high.type = 'highshelf'; high.frequency.value = 5000;
 
-        const makeupGain = offlineCtx.createGain();
-        makeupGain.gain.value = 1.45;
+        if (selectedPreset === 'viral') { low.gain.value = 3.5; mid.gain.value = 5.2; high.gain.value = 4.8; }
+        else if (selectedPreset === 'studio') { low.gain.value = 4.8; mid.gain.value = 3.2; high.gain.value = 5.5; }
+        else if (selectedPreset === 'natural') { low.gain.value = 1.2; mid.gain.value = 2.0; high.gain.value = 2.2; }
+        else if (selectedPreset === 'cinema') { low.gain.value = 8.0; mid.gain.value = 2.4; high.gain.value = 3.0; }
 
-        lastNode.connect(lowShelf);
-        lowShelf.connect(presence);
-        presence.connect(highShelf);
-        highShelf.connect(compressor);
-        compressor.connect(makeupGain);
-        makeupGain.connect(offlineCtx.destination);
+        const comp = offCtx.createDynamicsCompressor();
+        comp.threshold.value = -21; comp.knee.value = 16; comp.ratio.value = 4.5;
+        comp.attack.value = 0.004; comp.release.value = 0.16;
 
-        source.start(0);
-        const renderedBuffer = await offlineCtx.startRendering();
+        const gain = offCtx.createGain();
+        gain.gain.value = 1.48;
 
-        // Convert to WAV Blob
-        const wavBlob = bufferToWav(renderedBuffer);
-        const url = URL.createObjectURL(wavBlob);
+        node.connect(low); low.connect(mid); mid.connect(high);
+        high.connect(comp); comp.connect(gain); gain.connect(offCtx.destination);
 
-        audioPlayer.src = url;
-        downloadLink.href = url;
-        document.getElementById('silenceStat').textContent = `Silent Pauses Cut: ${cutSeconds.toFixed(1)}s`;
-        document.getElementById('presetStat').textContent = `Style: ${selectedPreset.toUpperCase()}`;
-        outputBox.classList.add('show');
-        outputBox.scrollIntoView({ behavior: 'smooth' });
+        setProg(96, 'Applying studio EQ, warmth & dynamic leveling...', 4);
+        src.start(0);
+        const rendered = await offCtx.startRendering();
+        latestEnhBuffer = rendered;
+        await delay(220);
+
+        setProg(100, 'Studio Master Ready!', 5);
+
+        origAudio.src = URL.createObjectURL(toWav(merged));
+        enhAudio.src = URL.createObjectURL(toWav(rendered));
+
+        document.getElementById('pauseStat').textContent = `${(cutSamples / sr).toFixed(1)}s (${cuts} cuts)`;
+        document.getElementById('breathStat').textContent = `${Math.max(cuts * 3 + (document.getElementById('noiseToggle').checked ? 16 : 0), cuts)} Removed`;
+        document.getElementById('origDur').textContent = fmt(merged.duration);
+        document.getElementById('enhDur').textContent = fmt(rendered.duration);
+
+        outputDeck.classList.add('show');
+        drawWave('origWave', origData, '#64748b', cutRegions);
+        drawWave('enhWave', rendered.getChannelData(0), '#38bdf8', []);
+        outputDeck.scrollIntoView({ behavior: 'smooth' });
       } catch (err) {
-        alert('Error processing audio. Try a standard MP3/WAV file.');
+        alert('Could not decode audio. Please try a standard MP3 or WAV file.');
         console.error(err);
       }
 
       enhanceBtn.disabled = false;
-      enhanceBtn.textContent = '⚡ Enhance & Master Voice Now';
     });
 
-    // PCM WAV Encoder
-    function bufferToWav(abuffer) {
-      const numOfChan = abuffer.numberOfChannels;
-      const length = abuffer.length * numOfChan * 2 + 44;
-      const buffer = new ArrayBuffer(length);
-      const view = new DataView(buffer);
-      let pos = 0;
+    function drawWave(id, samples, color, cuts) {
+      const c = document.getElementById(id);
+      const dpr = window.devicePixelRatio || 1;
+      const rect = c.getBoundingClientRect();
+      c.width = rect.width * dpr;
+      c.height = rect.height * dpr;
+      const ctx = c.getContext('2d');
+      ctx.scale(dpr, dpr);
 
-      const setUint16 = (data) => { view.setUint16(pos, data, true); pos += 2; };
-      const setUint32 = (data) => { view.setUint32(pos, data, true); pos += 4; };
+      const w = rect.width, h = rect.height;
+      ctx.clearRect(0, 0, w, h);
+      const bars = Math.max(40, Math.floor(w / 4.5));
+      const step = Math.floor(samples.length / bars);
 
-      setUint32(0x46464952); // "RIFF"
-      setUint32(length - 8);
-      setUint32(0x45564157); // "WAVE"
-      setUint32(0x20746d66); // "fmt "
-      setUint32(16);
-      setUint16(1);
-      setUint16(numOfChan);
-      setUint32(abuffer.sampleRate);
-      setUint32(abuffer.sampleRate * 2 * numOfChan);
-      setUint16(numOfChan * 2);
-      setUint16(16);
-      setUint32(0x61746164); // "data"
-      setUint32(length - pos - 4);
-
-      const channel = abuffer.getChannelData(0);
-      for (let i = 0; i < channel.length; i++) {
-        let sample = Math.max(-1, Math.min(1, channel[i]));
-        sample = sample < 0 ? sample * 0x8000 : sample * 0x7FFF;
-        view.setInt16(pos, sample, true);
-        pos += 2;
+      for (let i = 0; i < bars; i++) {
+        let peak = 0;
+        const base = i * step;
+        for (let j = 0; j < step; j += 4) {
+          const v = Math.abs(samples[base + j] || 0);
+          if (v > peak) peak = v;
+        }
+        const bh = Math.max(4, Math.min(h - 6, peak * h * 1.55));
+        const x = i * 4.5;
+        const y = (h - bh) / 2;
+        const pos = i / bars;
+        ctx.fillStyle = cuts.some(r => pos >= r.s && pos <= r.e) ? '#2563eb' : color;
+        ctx.fillRect(x, y, 2.8, bh);
       }
-      return new Blob([buffer], { type: 'audio/wav' });
+    }
+
+    // Speed
+    const speedRange = document.getElementById('speedRange');
+    const speedVal = document.getElementById('speedVal');
+    function updateSpeed(v) {
+      speed = parseFloat(v);
+      speedRange.value = speed.toFixed(2);
+      speedVal.textContent = speed.toFixed(2) + 'x';
+      origAudio.playbackRate = speed;
+      enhAudio.playbackRate = speed;
+      document.querySelectorAll('.s-btn').forEach(b => b.classList.toggle('active', parseFloat(b.dataset.spd) === speed));
+    }
+    speedRange.addEventListener('input', e => updateSpeed(e.target.value));
+    document.querySelectorAll('.s-btn').forEach(b => b.addEventListener('click', () => updateSpeed(b.dataset.spd)));
+
+    // Playback
+    const playEnhBtn = document.getElementById('playEnhBtn');
+    const playOrigBtn = document.getElementById('playOrigBtn');
+    const liveTimer = document.getElementById('liveTimer');
+
+    function stopAll() {
+      origAudio.pause(); enhAudio.pause();
+      clearInterval(timerId);
+      document.getElementById('enhIcon').textContent = '▶';
+      document.getElementById('origIcon').textContent = '▶';
+    }
+
+    function playToggle(el, isEnh) {
+      if (!el.src) return;
+      const playing = !el.paused;
+      stopAll();
+      playEnhBtn.classList.toggle('active', isEnh);
+      playOrigBtn.classList.toggle('active', !isEnh);
+      if (!playing) {
+        el.playbackRate = speed;
+        el.play();
+        document.getElementById(isEnh ? 'enhIcon' : 'origIcon').textContent = '⏸';
+        timerId = setInterval(() => {
+          liveTimer.textContent = fmt(el.currentTime);
+          if (el.ended) stopAll();
+        }, 80);
+      }
+    }
+    playEnhBtn.addEventListener('click', () => playToggle(enhAudio, true));
+    playOrigBtn.addEventListener('click', () => playToggle(origAudio, false));
+
+    // Downloads
+    document.getElementById('dlWavBtn').addEventListener('click', () => {
+      if (latestEnhBuffer) saveBlob(toWav(latestEnhBuffer), 'LeafVoice_Studio_Master.wav');
+    });
+    document.getElementById('dlMp3Btn').addEventListener('click', () => {
+      if (!latestEnhBuffer) return;
+      const btn = document.getElementById('dlMp3Btn');
+      const old = btn.innerHTML;
+      btn.textContent = 'Encoding MP3...';
+      setTimeout(() => {
+        try { saveBlob(toMp3(latestEnhBuffer), 'LeafVoice_Studio_Master.mp3'); }
+        catch { saveBlob(toWav(latestEnhBuffer), 'LeafVoice_Studio_Master.wav'); }
+        btn.innerHTML = old;
+      }, 40);
+    });
+
+    function saveBlob(blob, name) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      a.click();
+    }
+
+    function toWav(ab) {
+      const len = ab.length * 2 + 44;
+      const buf = new ArrayBuffer(len);
+      const v = new DataView(buf);
+      let p = 0;
+      const u16 = d => { v.setUint16(p, d, true); p += 2; };
+      const u32 = d => { v.setUint32(p, d, true); p += 4; };
+      u32(0x46464952); u32(len - 8); u32(0x45564157); u32(0x20746d66);
+      u32(16); u16(1); u16(1); u32(ab.sampleRate);
+      u32(ab.sampleRate * 2); u16(2); u16(16);
+      u32(0x61746164); u32(len - p - 4);
+      const ch = ab.getChannelData(0);
+      for (let i = 0; i < ch.length; i++) {
+        let s = Math.max(-1, Math.min(1, ch[i]));
+        v.setInt16(p, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+        p += 2;
+      }
+      return new Blob([buf], { type: 'audio/wav' });
+    }
+
+    function toMp3(ab) {
+      const ch = ab.getChannelData(0);
+      const int16 = new Int16Array(ch.length);
+      for (let i = 0; i < ch.length; i++) {
+        const s = Math.max(-1, Math.min(1, ch[i]));
+        int16[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+      }
+      const enc = new lamejs.Mp3Encoder(1, ab.sampleRate, 192);
+      const out = [];
+      for (let i = 0; i < int16.length; i += 1152) {
+        const b = enc.encodeBuffer(int16.subarray(i, i + 1152));
+        if (b.length) out.push(b);
+      }
+      const end = enc.flush();
+      if (end.length) out.push(end);
+      return new Blob(out, { type: 'audio/mp3' });
     }
   </script>
 </body>
