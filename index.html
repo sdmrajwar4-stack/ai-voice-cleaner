@@ -1,46 +1,886 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Voice Studio AI — Free 1-Click Audio Enhancer</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Leaf Voice Studio — AI Audio Enhancer & Silence Cutter</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #090d16; color: #f8fafc; }
-    
-    /* Top Header */
-    .header { background: #111827; padding: 14px 16px; border-bottom: 1px solid #1f2937; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-    .brand h1 { font-size: 18px; color: #38bdf8; }
-    .brand p { font-size: 12px; color: #94a3b8; margin-top: 2px; }
-    .tg-btn { background: #0284c7; color: #fff; padding: 8px 14px; border-radius: 8px; text-decoration: none; font-size: 13px; font-weight: 600; }
-    .tg-btn:hover { background: #0369a1; }
+    :root {
+      --bg: #05070e;
+      --surface: rgba(17, 24, 39, 0.72);
+      --surface-hover: rgba(26, 36, 58, 0.85);
+      --border: rgba(255, 255, 255, 0.08);
+      --primary: #7c3aed;
+      --primary-glow: rgba(124, 58, 237, 0.45);
+      --accent: #06b6d4;
+      --accent-glow: rgba(6, 182, 212, 0.4);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --success: #10b981;
+    }
 
-    /* Optional Banner / Promo Space */
-    .promo-strip { background: #1e293b; text-align: center; padding: 8px; font-size: 12px; color: #cbd5e1; border-bottom: 1px solid #334155; }
-    .promo-strip a { color: #38bdf8; text-decoration: none; font-weight: bold; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
 
-    /* Main Tool Container */
-    .tool-wrapper { width: 100%; height: calc(100vh - 105px); }
-    iframe { width: 100%; height: 100%; border: none; display: block; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-image: 
+        radial-gradient(circle at 15% 15%, rgba(124, 58, 237, 0.16), transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(6, 182, 212, 0.14), transparent 40%);
+    }
+
+    /* Smooth Entrance Animations */
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(24px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 18px var(--primary-glow); }
+      50% { box-shadow: 0 0 32px var(--accent-glow); }
+    }
+    @keyframes waveBar {
+      0%, 100% { height: 6px; }
+      50% { height: 24px; }
+    }
+
+    .animate-in {
+      animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      opacity: 0;
+    }
+    .delay-1 { animation-delay: 0.08s; }
+    .delay-2 { animation-delay: 0.16s; }
+    .delay-3 { animation-delay: 0.24s; }
+    .delay-4 { animation-delay: 0.32s; }
+
+    /* Navbar */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      background: rgba(5, 7, 14, 0.75);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+    }
+    .nav-inner {
+      max-width: 780px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: -0.3px;
+      background: linear-gradient(135deg, #fff 30%, #38bdf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .logo-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      display: grid;
+      place-items: center;
+      color: #fff;
+      -webkit-text-fill-color: #fff;
+      font-size: 16px;
+      box-shadow: 0 4px 15px var(--primary-glow);
+    }
+    .tg-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #fff;
+      text-decoration: none;
+      padding: 8px 15px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35);
+    }
+    .tg-pill:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 6px 20px rgba(2, 132, 199, 0.55);
+    }
+
+    /* Main Container */
+    main {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 24px 16px 60px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Hero Banner */
+    .hero {
+      text-align: center;
+      padding: 10px 6px;
+    }
+    .hero-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .hero h1 {
+      font-size: clamp(24px, 5vw, 34px);
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 8px;
+    }
+    .hero p {
+      color: var(--muted);
+      font-size: 14px;
+      max-width: 540px;
+      margin: 0 auto;
+    }
+
+    /* Glass Cards */
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      transition: border-color 0.3s ease, transform 0.3s ease;
+    }
+    .card:hover {
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .pill-count {
+      font-size: 11px;
+      background: rgba(124, 58, 237, 0.2);
+      color: #c4b5fd;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    /* Upload & Record Zone */
+    .upload-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 520px) {
+      .upload-actions { grid-template-columns: 1fr; }
+    }
+    .action-btn {
+      border: 1px dashed rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text);
+      padding: 18px 14px;
+      border-radius: 14px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .action-btn:hover {
+      background: rgba(124, 58, 237, 0.12);
+      border-color: var(--primary);
+      transform: translateY(-2px);
+    }
+    .action-btn.recording {
+      border-color: #ef4444;
+      background: rgba(239, 68, 68, 0.15);
+      animation: pulseGlow 1.5s infinite;
+    }
+    .action-btn span.icon { font-size: 22px; }
+    .action-btn strong { font-size: 14px; }
+    .action-btn small { font-size: 11px; color: var(--muted); }
+
+    /* Track List */
+    .track-list {
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .track-item {
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      border-radius: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      animation: slideUp 0.35s ease forwards;
+    }
+    .track-info { display: flex; align-items: center; gap: 10px; overflow: hidden; }
+    .part-tag {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 7px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+    .track-name {
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 210px;
+    }
+    .del-btn {
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+      border: none;
+      padding: 5px 9px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    /* Toggle Switches */
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .toggle-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .toggle-row:first-child { padding-top: 0; }
+    .toggle-text h4 { font-size: 14px; margin-bottom: 3px; }
+    .toggle-text p { font-size: 12px; color: var(--muted); }
+
+    .switch { position: relative; display: inline-block; width: 46px; height: 26px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; cursor: pointer; inset: 0;
+      background-color: #1e293b; transition: 0.3s; border-radius: 34px;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .slider:before {
+      position: absolute; content: ""; height: 18px; width: 18px;
+      left: 3px; bottom: 3px; background-color: #fff;
+      transition: 0.3s cubic-bezier(0.16, 1, 0.3, 1); border-radius: 50%;
+    }
+    input:checked + .slider { background: linear-gradient(135deg, var(--primary), var(--accent)); }
+    input:checked + .slider:before { transform: translateX(20px); }
+
+    /* Presets Grid */
+    .presets-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 560px) {
+      .presets-grid { grid-template-columns: 1fr; }
+    }
+    .preset-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .preset-card:hover {
+      background: var(--surface-hover);
+      transform: translateY(-2px);
+    }
+    .preset-card.active {
+      border-color: var(--accent);
+      background: linear-gradient(145deg, rgba(124, 58, 237, 0.18), rgba(6, 182, 212, 0.12));
+      box-shadow: 0 4px 20px rgba(6, 182, 212, 0.18);
+    }
+    .preset-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .preset-num { font-size: 11px; font-weight: 800; color: var(--accent); }
+    .preset-badge { font-size: 10px; color: #cbd5e1; background: rgba(255,255,255,0.08); padding: 2px 7px; border-radius: 6px; }
+    .preset-card h4 { font-size: 14px; margin-bottom: 4px; }
+    .preset-card p { font-size: 12px; color: var(--muted); line-height: 1.4; }
+
+    /* Main CTA Button */
+    .enhance-btn {
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #fff;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      letter-spacing: 0.3px;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+      box-shadow: 0 8px 25px var(--primary-glow);
+    }
+    .enhance-btn:hover:not(:disabled) {
+      transform: translateY(-2px) scale(1.01);
+      box-shadow: 0 12px 32px var(--accent-glow);
+    }
+    .enhance-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Output Studio Box */
+    .output-box {
+      display: none;
+      background: linear-gradient(160deg, rgba(16, 185, 129, 0.12), rgba(17, 24, 39, 0.9));
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: 18px;
+      padding: 20px;
+      animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .output-box.show { display: block; }
+    .stats-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 12px 0;
+    }
+    .stat-chip {
+      background: rgba(0,0,0,0.4);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      color: #6ee7b7;
+      font-weight: 600;
+    }
+    audio {
+      width: 100%;
+      margin: 12px 0;
+      border-radius: 10px;
+      height: 42px;
+    }
+    .speed-bar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .speed-btn {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .speed-btn.active, .speed-btn:hover {
+      background: var(--accent);
+      color: #000;
+      font-weight: 700;
+    }
+    .download-btn {
+      display: block;
+      width: 100%;
+      text-align: center;
+      background: var(--success);
+      color: #042f2e;
+      font-weight: 800;
+      padding: 14px;
+      border-radius: 12px;
+      text-decoration: none;
+      font-size: 15px;
+      transition: transform 0.2s ease;
+    }
+    .download-btn:hover { transform: translateY(-2px); }
+
+    /* Telegram Footer Card */
+    .tg-card {
+      background: linear-gradient(135deg, rgba(2, 132, 199, 0.18), rgba(124, 58, 237, 0.18));
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 18px;
+      padding: 20px;
+      text-align: center;
+    }
+    .tg-card h3 { font-size: 17px; margin-bottom: 6px; }
+    .tg-card p { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
   </style>
 </head>
 <body>
 
-  <div class="header">
-    <div class="brand">
-      <h1>🎙️ Leaf Voice Studio</h1>
-      <p>Free Studio Audio Enhancer & Silence Cutter</p>
+  <header>
+    <div class="nav-inner">
+      <div class="logo">
+        <div class="logo-badge">🎙️</div>
+        <span>Leaf Voice Studio</span>
+      </div>
+      <a href="https://t.me/leaflandcey" target="_blank" class="tg-pill">
+        <span>🚀 Join @leaflandcey</span>
+      </a>
     </div>
-    <a href="https://t.me/leaflandcey" target="_blank" class="tg-btn">Telegram Channel ↗</a>
-  </div>
+  </header>
 
-  <div class="promo-strip">
-    🔥 Want more free creator tools & viral presets? <a href="https://t.me/leaflandcey" target="_blank">Join @leaflandcey</a>
-  </div>
+  <main>
+    <section class="hero animate-in">
+      <span class="hero-tag">✨ 100% Free Studio Mastering</span>
+      <h1>Turn Raw Voice Into Crisp Studio Audio</h1>
+      <p>Auto-cut dead silences, remove fan noise & apply viral creator voice presets directly in your browser.</p>
+    </section>
 
-  <div class="tool-wrapper">
-    <iframe src="https://lexisflowai.vercel.app/" allow="microphone"></iframe>
-  </div>
+    <!-- Step 1: Upload or Record -->
+    <section class="card animate-in delay-1">
+      <div class="card-header">
+        <div class="card-title">1. Input Voice Clips</div>
+        <span class="pill-count" id="partCount">0 PARTS</span>
+      </div>
 
+      <div class="upload-actions">
+        <label class="action-btn" for="fileInput">
+          <span class="icon">📁</span>
+          <strong>Upload Audio / Video</strong>
+          <small>MP3, WAV, M4A, MP4 (Multi-Part Merge)</small>
+          <input type="file" id="fileInput" accept="audio/*,video/*" multiple hidden />
+        </label>
+
+        <button class="action-btn" id="recordBtn" type="button">
+          <span class="icon" id="recIcon">🔴</span>
+          <strong id="recTitle">Record Live Voice</strong>
+          <small id="recSub">Tap to start mic recording</small>
+        </button>
+      </div>
+
+      <div class="track-list" id="trackList"></div>
+    </section>
+
+    <!-- Step 2: Smart Cleaners -->
+    <section class="card animate-in delay-2">
+      <div class="card-header">
+        <div class="card-title">2. Smart AI Cleaners</div>
+      </div>
+
+      <div class="toggle-row">
+        <div class="toggle-text">
+          <h4>Auto-Cut Silent Pauses</h4>
+          <p>Automatically trims dead air between sentences for fast pacing</p>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="cutSilenceToggle" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="toggle-row">
+        <div class="toggle-text">
+          <h4>Studio Noise & Breath Filter</h4>
+          <p>Cuts low-end fan hum, room echo & sharp breath peaks</p>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="noiseCleanToggle" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+    </section>
+
+    <!-- Step 3: Voice Presets -->
+    <section class="card animate-in delay-3">
+      <div class="card-header">
+        <div class="card-title">3. Choose Mastering Style</div>
+      </div>
+
+      <div class="presets-grid" id="presetsGrid">
+        <div class="preset-card active" data-preset="viral">
+          <div class="preset-top">
+            <span class="preset-num">01 / VIRAL REELS</span>
+            <span class="preset-badge">PUNCHY</span>
+          </div>
+          <h4>Shorts & Reels Boost</h4>
+          <p>Bold upfront volume and crisp vocal clarity tuned for mobile speakers.</p>
+        </div>
+
+        <div class="preset-card" data-preset="studio">
+          <div class="preset-top">
+            <span class="preset-num">02 / LEAF STUDIO PRO</span>
+            <span class="preset-badge">CRISP & RICH</span>
+          </div>
+          <h4>Signature Podcast EQ</h4>
+          <p>Warm low-end depth, crystal treble air, and smooth studio leveling.</p>
+        </div>
+
+        <div class="preset-card" data-preset="natural">
+          <div class="preset-top">
+            <span class="preset-num">03 / NATURAL CLEAN</span>
+            <span class="preset-badge">BALANCED</span>
+          </div>
+          <h4>Original Tone Clean</h4>
+          <p>Preserves your exact natural voice while removing background noise.</p>
+        </div>
+
+        <div class="preset-card" data-preset="cinema">
+          <div class="preset-top">
+            <span class="preset-num">04 / CINEMA DEEP</span>
+            <span class="preset-badge">HEAVY BASS</span>
+          </div>
+          <h4>Deep Storytelling Mode</h4>
+          <p>Adds rich chest depth and dramatic presence for narration videos.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Process Button -->
+    <button class="enhance-btn animate-in delay-4" id="enhanceBtn" disabled>
+      ⚡ Enhance & Master Voice Now
+    </button>
+
+    <!-- Output Result -->
+    <section class="output-box" id="outputBox">
+      <div class="card-header">
+        <div class="card-title" style="color:#6ee7b7;">✅ Studio Master Ready!</div>
+      </div>
+      <div class="stats-row">
+        <span class="stat-chip" id="silenceStat">Silent Pauses Cut: 0.0s</span>
+        <span class="stat-chip" id="presetStat">Style: Viral Reels</span>
+      </div>
+
+      <audio id="audioPlayer" controls></audio>
+
+      <div class="speed-bar">
+        <span style="font-size:12px; color:var(--muted); margin-right:4px;">Speed:</span>
+        <button class="speed-btn" data-speed="0.9">0.90x</button>
+        <button class="speed-btn active" data-speed="1">1.00x</button>
+        <button class="speed-btn" data-speed="1.05">1.05x</button>
+        <button class="speed-btn" data-speed="1.1">1.10x</button>
+        <button class="speed-btn" data-speed="1.2">1.20x</button>
+      </div>
+
+      <a id="downloadLink" class="download-btn" download="LeafVoice_Studio_Master.wav">
+        ⬇️ Download Studio Audio (WAV)
+      </a>
+    </section>
+
+    <!-- Telegram Promo Card -->
+    <section class="tg-card animate-in delay-4">
+      <h3>🔥 Secret Creator Tools & AI Presets</h3>
+      <p>Join our official Telegram channel for daily viral editing assets, AI voice workflows & free creator tools.</p>
+      <a href="https://t.me/leaflandcey" target="_blank" class="tg-pill">
+        🚀 Join Official @leaflandcey Channel
+      </a>
+    </section>
+  </main>
+
+  <script>
+    const fileInput = document.getElementById('fileInput');
+    const trackList = document.getElementById('trackList');
+    const partCount = document.getElementById('partCount');
+    const enhanceBtn = document.getElementById('enhanceBtn');
+    const recordBtn = document.getElementById('recordBtn');
+    const outputBox = document.getElementById('outputBox');
+    const audioPlayer = document.getElementById('audioPlayer');
+    const downloadLink = document.getElementById('downloadLink');
+
+    let audioFiles = [];
+    let selectedPreset = 'viral';
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let isRecording = false;
+
+    // Preset Selection
+    document.querySelectorAll('.preset-card').forEach(card => {
+      card.addEventListener('click', () => {
+        document.querySelectorAll('.preset-card').forEach(c => c.classList.remove('active'));
+        card.classList.add('active');
+        selectedPreset = card.dataset.preset;
+      });
+    });
+
+    // Speed Selection
+    document.querySelectorAll('.speed-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        audioPlayer.playbackRate = parseFloat(btn.dataset.speed);
+      });
+    });
+
+    // Upload Files
+    fileInput.addEventListener('change', (e) => {
+      const files = Array.from(e.target.files);
+      files.forEach(f => audioFiles.push({ name: f.name, blob: f }));
+      renderTracks();
+      fileInput.value = '';
+    });
+
+    // Live Mic Recording
+    recordBtn.addEventListener('click', async () => {
+      if (!isRecording) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          mediaRecorder = new MediaRecorder(stream);
+          recordedChunks = [];
+          mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
+          mediaRecorder.onstop = () => {
+            const blob = new Blob(recordedChunks, { type: 'audio/webm' });
+            audioFiles.push({ name: `Live_Recording_${audioFiles.length + 1}.webm`, blob });
+            renderTracks();
+            stream.getTracks().forEach(t => t.stop());
+          };
+          mediaRecorder.start();
+          isRecording = true;
+          recordBtn.classList.add('recording');
+          document.getElementById('recIcon').textContent = '⏹️';
+          document.getElementById('recTitle').textContent = 'Stop Recording';
+          document.getElementById('recSub').textContent = 'Recording live audio...';
+        } catch (err) {
+          alert('Microphone permission denied or unavailable.');
+        }
+      } else {
+        mediaRecorder.stop();
+        isRecording = false;
+        recordBtn.classList.remove('recording');
+        document.getElementById('recIcon').textContent = '🔴';
+        document.getElementById('recTitle').textContent = 'Record Live Voice';
+        document.getElementById('recSub').textContent = 'Tap to start mic recording';
+      }
+    });
+
+    function renderTracks() {
+      trackList.innerHTML = '';
+      partCount.textContent = `${audioFiles.length} PART${audioFiles.length === 1 ? '' : 'S'}`;
+      enhanceBtn.disabled = audioFiles.length === 0;
+
+      audioFiles.forEach((item, index) => {
+        const div = document.createElement('div');
+        div.className = 'track-item';
+        div.innerHTML = `
+          <div class="track-info">
+            <span class="part-tag">PART 0${index + 1}</span>
+            <span class="track-name">${item.name}</span>
+          </div>
+          <button class="del-btn" onclick="removeTrack(${index})">✕</button>
+        `;
+        trackList.appendChild(div);
+      });
+    }
+
+    window.removeTrack = (index) => {
+      audioFiles.splice(index, 1);
+      renderTracks();
+    };
+
+    // Core Web Audio Mastering Engine
+    enhanceBtn.addEventListener('click', async () => {
+      if (audioFiles.length === 0) return;
+      enhanceBtn.disabled = true;
+      enhanceBtn.textContent = '⏳ Mastering Studio Audio...';
+
+      try {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const decodedBuffers = [];
+
+        for (const item of audioFiles) {
+          const arrayBuf = await item.blob.arrayBuffer();
+          const audioBuf = await audioCtx.decodeAudioData(arrayBuf);
+          decodedBuffers.push(audioBuf);
+        }
+
+        // Merge multiple parts into mono/stereo buffer
+        const sampleRate = decodedBuffers[0].sampleRate;
+        const totalLength = decodedBuffers.reduce((sum, b) => sum + b.length, 0);
+        const merged = audioCtx.createBuffer(1, totalLength, sampleRate);
+        const mergedData = merged.getChannelData(0);
+
+        let offset = 0;
+        for (const buf of decodedBuffers) {
+          const ch0 = buf.getChannelData(0);
+          mergedData.set(ch0, offset);
+          offset += buf.length;
+        }
+
+        // Auto-Cut Silent Pauses
+        let processedData = mergedData;
+        let cutSeconds = 0;
+        if (document.getElementById('cutSilenceToggle').checked) {
+          const threshold = 0.015;
+          const minSilenceSamples = Math.floor(sampleRate * 0.28);
+          const keepPadding = Math.floor(sampleRate * 0.08);
+          const outputSamples = [];
+          let silentCount = 0;
+
+          for (let i = 0; i < mergedData.length; i++) {
+            const amp = Math.abs(mergedData[i]);
+            if (amp < threshold) {
+              silentCount++;
+              if (silentCount <= keepPadding) {
+                outputSamples.push(mergedData[i]);
+              }
+            } else {
+              silentCount = 0;
+              outputSamples.push(mergedData[i]);
+            }
+          }
+          cutSeconds = Math.max(0, (mergedData.length - outputSamples.length) / sampleRate);
+          processedData = new Float32Array(outputSamples);
+        }
+
+        // Offline Audio Rendering with Studio EQ & Compressor
+        const offlineCtx = new OfflineAudioContext(1, processedData.length, sampleRate);
+        const source = offlineCtx.createBufferSource();
+        const cleanBuffer = offlineCtx.createBuffer(1, processedData.length, sampleRate);
+        cleanBuffer.getChannelData(0).set(processedData);
+        source.buffer = cleanBuffer;
+
+        let lastNode = source;
+
+        // Noise & Rumble High-Pass Filter
+        if (document.getElementById('noiseCleanToggle').checked) {
+          const highpass = offlineCtx.createBiquadFilter();
+          highpass.type = 'highpass';
+          highpass.frequency.value = 95;
+          lastNode.connect(highpass);
+          lastNode = highpass;
+        }
+
+        // Preset EQ Curves
+        const lowShelf = offlineCtx.createBiquadFilter();
+        lowShelf.type = 'lowshelf';
+        lowShelf.frequency.value = 180;
+
+        const highShelf = offlineCtx.createBiquadFilter();
+        highShelf.type = 'highshelf';
+        highShelf.frequency.value = 4800;
+
+        const presence = offlineCtx.createBiquadFilter();
+        presence.type = 'peaking';
+        presence.frequency.value = 2600;
+        presence.Q.value = 1.2;
+
+        if (selectedPreset === 'viral') {
+          lowShelf.gain.value = 3.5;
+          presence.gain.value = 5.0;
+          highShelf.gain.value = 4.5;
+        } else if (selectedPreset === 'studio') {
+          lowShelf.gain.value = 4.5;
+          presence.gain.value = 3.0;
+          highShelf.gain.value = 5.5;
+        } else if (selectedPreset === 'natural') {
+          lowShelf.gain.value = 1.0;
+          presence.gain.value = 2.0;
+          highShelf.gain.value = 2.0;
+        } else if (selectedPreset === 'cinema') {
+          lowShelf.gain.value = 7.5;
+          presence.gain.value = 2.5;
+          highShelf.gain.value = 3.0;
+        }
+
+        // Studio Compressor for Punchy Loudness
+        const compressor = offlineCtx.createDynamicsCompressor();
+        compressor.threshold.value = -20;
+        compressor.knee.value = 18;
+        compressor.ratio.value = 4;
+        compressor.attack.value = 0.005;
+        compressor.release.value = 0.18;
+
+        const makeupGain = offlineCtx.createGain();
+        makeupGain.gain.value = 1.45;
+
+        lastNode.connect(lowShelf);
+        lowShelf.connect(presence);
+        presence.connect(highShelf);
+        highShelf.connect(compressor);
+        compressor.connect(makeupGain);
+        makeupGain.connect(offlineCtx.destination);
+
+        source.start(0);
+        const renderedBuffer = await offlineCtx.startRendering();
+
+        // Convert to WAV Blob
+        const wavBlob = bufferToWav(renderedBuffer);
+        const url = URL.createObjectURL(wavBlob);
+
+        audioPlayer.src = url;
+        downloadLink.href = url;
+        document.getElementById('silenceStat').textContent = `Silent Pauses Cut: ${cutSeconds.toFixed(1)}s`;
+        document.getElementById('presetStat').textContent = `Style: ${selectedPreset.toUpperCase()}`;
+        outputBox.classList.add('show');
+        outputBox.scrollIntoView({ behavior: 'smooth' });
+      } catch (err) {
+        alert('Error processing audio. Try a standard MP3/WAV file.');
+        console.error(err);
+      }
+
+      enhanceBtn.disabled = false;
+      enhanceBtn.textContent = '⚡ Enhance & Master Voice Now';
+    });
+
+    // PCM WAV Encoder
+    function bufferToWav(abuffer) {
+      const numOfChan = abuffer.numberOfChannels;
+      const length = abuffer.length * numOfChan * 2 + 44;
+      const buffer = new ArrayBuffer(length);
+      const view = new DataView(buffer);
+      let pos = 0;
+
+      const setUint16 = (data) => { view.setUint16(pos, data, true); pos += 2; };
+      const setUint32 = (data) => { view.setUint32(pos, data, true); pos += 4; };
+
+      setUint32(0x46464952); // "RIFF"
+      setUint32(length - 8);
+      setUint32(0x45564157); // "WAVE"
+      setUint32(0x20746d66); // "fmt "
+      setUint32(16);
+      setUint16(1);
+      setUint16(numOfChan);
+      setUint32(abuffer.sampleRate);
+      setUint32(abuffer.sampleRate * 2 * numOfChan);
+      setUint16(numOfChan * 2);
+      setUint16(16);
+      setUint32(0x61746164); // "data"
+      setUint32(length - pos - 4);
+
+      const channel = abuffer.getChannelData(0);
+      for (let i = 0; i < channel.length; i++) {
+        let sample = Math.max(-1, Math.min(1, channel[i]));
+        sample = sample < 0 ? sample * 0x8000 : sample * 0x7FFF;
+        view.setInt16(pos, sample, true);
+        pos += 2;
+      }
+      return new Blob([buffer], { type: 'audio/wav' });
+    }
+  </script>
 </body>
 </html>
